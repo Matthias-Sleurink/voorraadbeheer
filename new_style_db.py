@@ -232,6 +232,23 @@ def v2_stores():
         stores: list[Store] = session.query(Store).all()
         return jsonify([s.name for s in stores])
 
+
+@newstyle_app.route("/v2/stores/add", methods=["post"])
+def v2_stores_add():
+    store_name = request.data.decode("utf-8")
+
+    with session_maker.begin() as session:
+        store_obj: Optional[Store] = store_for_name(store_name, session)
+        if store_obj is not None:
+            return f"Faulty request! {store_obj!r} already exists!"
+
+        store = Store()
+        store.name = store_name
+        session.add(store)
+        session.commit()
+
+        return store_obj
+
 @newstyle_app.route("/v2/product/new", methods=["post"])
 def v2_product_new():
     json_text: dict[str, Any] = request.json
